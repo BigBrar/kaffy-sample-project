@@ -1,0 +1,9 @@
+[
+    {
+        "id": "b6eff26b-a078-47de-9d7b-d57d2306b287",
+        "name": "Deepinder Singh",
+        "email": "deepinder@gmail.com",
+        "password_hash": "scrypt:32768:8:1$WEEvNUucaaloxzOJ$b27a2a50ca5f0f32e297c85053f65d21cdb52728db959c62cc3cb62761f34277dd233c2ca79894c502174cc2be2e231b4df4790e0e40afd21f833594ff9323f5",
+        "licensenumber": "ABCDEDF"
+    }
+]

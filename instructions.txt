@@ -1,0 +1,422 @@
+# Medical Store Management System - Frontend Instructions
+
+## Project Overview
+This is a Flask backend for a medical store management system that allows:
+1. Store owners to register, login, and manage their medicine inventory
+2. Users to search for medicines and find the nearest stores that carry them
+
+## Tech Stack
+- Backend: Flask (Python)
+- Authentication: JWT tokens
+- Database: JSON files (temporary storage, will be replaced with actual DB later)
+- CORS enabled for frontend integration
+
+## Setup Requirements
+1. The frontend should send Content-Type: application/json headers
+2. All API endpoints are prefixed with `/api`
+3. Authentication is required for store owner functionalities
+
+## Public Endpoints (No Authentication Required)
+
+### 1. User Medicine Search
+**Endpoint:** GET `/api/users/search_medicine`
+**Description:** Search for a medicine and get the nearest stores that have it in stock
+**Query Parameters:**
+- medicine_name (string): Name of the medicine to search for
+- lat (float): User's latitude
+- lon (float): User's longitude
+**Response Success (200):**
+```json
+[
+  {
+    "store_id": "string",
+    "store_name": "string",
+    "store_location": "string", // Format: "lat,lon"
+    "medicine_name": "string",
+    "medicine_price": number,
+    "medicine_stock": integer,
+    "distance_km": number
+  }
+]
+```
+**Response Error (400):**
+```json
+{
+  "error": "Missing required query parameters: medicine_name, lat, lon"
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "No stores found with {medicine_name} in stock near your location."
+}
+```
+
+### 2. Nearest Stores
+**Endpoint:** GET `/api/users/nearest_stores`
+**Description:** Get the nearest medical stores to the given location (regardless of medicine)
+**Query Parameters:**
+- lat (float): User's latitude
+- lon (float): User's longitude
+**Response Success (200):**
+```json
+[
+  {
+    "store_id": "string",
+    "store_name": "string",
+    "store_location": "string", // Format: "lat,lon"
+    "distance_km": number
+  }
+]
+```
+**Response Error (400):**
+```json
+{
+  "error": "Missing required query parameters: lat, lon"
+}
+```
+
+### 3. Store Details
+**Endpoint:** GET `/api/users/store_details/{store_id}`
+**Description:** Get detailed information about a specific store including its inventory
+**Path Parameter:**
+- store_id (string): ID of the store
+**Response Success (200):**
+```json
+{
+  "id": "string",
+  "name": "string",
+  "location": "string", // Format: "lat,lon"
+  "owner_id": "string",
+  "inventory": [
+    {
+      "id": "string",
+      "name": "string",
+      "manufacturer": "string",
+      "price": number,
+      "stock": integer
+    }
+  ]
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "Store not found"
+}
+```
+
+## Authentication Endpoints
+
+### 1. Signup
+**Endpoint:** POST `/api/auth/signup`
+**Description:** Register a new store owner account
+**Request Body:**
+```json
+{
+  "name": "string",
+  "email": "string",
+  "password": "string",
+  "licensenumber": "string",
+  "store_address": "string" // Format: "lat,lon"
+}
+```
+**Response Success (201):**
+```json
+{
+  "message": "Store owner registered successfully"
+}
+```
+**Response Error (400):**
+```json
+{
+  "message": "Missing required fields: {field1, field2, ...}"
+}
+```
+OR
+```json
+{
+  "message": "Invalid email address"
+}
+```
+OR
+```json
+{
+  "message": "Email already registered"
+}
+```
+
+### 2. Login
+**Endpoint:** POST `/api/auth/login`
+**Description:** Authenticate a store owner and receive a JWT token
+**Request Body:**
+```json
+{
+  "email": "string",
+  "password": "string"
+}
+```
+**Response Success (200):**
+```json
+{
+  "token": "string" // JWT token for authenticated requests
+}
+```
+**Response Error (400):**
+```json
+{
+  "message": "Missing required fields: email, password"
+}
+```
+**Response Error (401):**
+```json
+{
+  "message": "Invalid email or password"
+}
+```
+
+## Authenticated Endpoints (Require JWT Token)
+All these endpoints require an Authorization header with the format:
+`Authorization: Bearer {token}`
+
+### Store Management
+
+#### 1. Get All Stores
+**Endpoint:** GET `/api/stores/`
+**Description:** Get all stores owned by the logged-in user
+**Response Success (200):**
+```json
+[
+  {
+    "id": "string",
+    "name": "string",
+    "location": "string", // Format: "lat,lon"
+    "owner_id": "string"
+  }
+]
+```
+
+#### 2. Get Specific Store
+**Endpoint:** GET `/api/stores/{store_id}`
+**Description:** Get a specific store by its ID
+**Path Parameter:**
+- store_id (string): ID of the store
+**Response Success (200):**
+```json
+{
+  "id": "string",
+  "name": "string",
+  "location": "string", // Format: "lat,lon"
+  "owner_id": "string"
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "Store not found or access denied"
+}
+```
+
+#### 3. Create Store
+**Endpoint:** POST `/api/stores/`
+**Description:** Create a new store for the logged-in user
+**Request Body:**
+```json
+{
+  "name": "string",
+  "location": "string" // Format: "lat,lon"
+}
+```
+**Response Success (201):**
+```json
+{
+  "message": "Store created successfully",
+  "store": {
+    "id": "string",
+    "name": "string",
+    "location": "string",
+    "owner_id": "string"
+  }
+}
+```
+**Response Error (400):**
+```json
+{
+  "message": "Missing required fields: name, location"
+}
+```
+
+#### 4. Update Store
+**Endpoint:** PUT `/api/stores/{store_id}`
+**Description:** Update an existing store
+**Path Parameter:**
+- store_id (string): ID of the store
+**Request Body:**
+```json
+{
+  "name": "string", // Optional
+  "location": "string" // Optional, Format: "lat,lon"
+}
+```
+**Response Success (200):**
+```json
+{
+  "message": "Store updated successfully"
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "Store not found or access denied"
+}
+```
+
+#### 5. Delete Store
+**Endpoint:** DELETE `/api/stores/{store_id}`
+**Description:** Delete a store and its associated inventory
+**Path Parameter:**
+- store_id (string): ID of the store
+**Response Success (200):**
+```json
+{
+  "message": "Store and associated inventory deleted successfully"
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "Store not found or access denied"
+}
+```
+
+### Medicine Management
+
+#### 1. Get All Medicines
+**Endpoint:** GET `/api/medicines/`
+**Description:** Get all medicines in the logged-in user's store inventory
+**Response Success (200):**
+```json
+[
+  {
+    "id": "string",
+    "name": "string",
+    "manufacturer": "string",
+    "price": number,
+    "stock": integer
+  }
+]
+```
+
+#### 2. Get Specific Medicine
+**Endpoint:** GET `/api/medicines/{medicine_id}`
+**Description:** Get a specific medicine by its ID
+**Path Parameter:**
+- medicine_id (string): ID of the medicine
+**Response Success (200):**
+```json
+{
+  "id": "string",
+  "name": "string",
+  "manufacturer": "string",
+  "price": number,
+  "stock": integer
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "Medicine not found"
+}
+```
+
+#### 3. Create Medicine
+**Endpoint:** POST `/api/medicines/`
+**Description:** Create a new medicine in the store's inventory
+**Request Body:**
+```json
+{
+  "name": "string",
+  "manufacturer": "string",
+  "price": number, // Float value
+  "stock": integer
+}
+```
+**Response Success (201):**
+```json
+{
+  "message": "Medicine created successfully"
+}
+```
+**Response Error (400):**
+```json
+{
+  "message": "Missing required fields: name, manufacturer, price, stock"
+}
+```
+
+#### 4. Update Medicine
+**Endpoint:** PUT `/api/medicines/{medicine_id}`
+**Description:** Update an existing medicine
+**Path Parameter:**
+- medicine_id (string): ID of the medicine
+**Request Body:**
+```json
+{
+  "name": "string", // Optional
+  "manufacturer": "string", // Optional
+  "price": number, // Optional
+  "stock": integer // Optional
+}
+```
+**Response Success (200):**
+```json
+{
+  "message": "Medicine updated successfully"
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "Medicine not found"
+}
+```
+
+#### 5. Delete Medicine
+**Endpoint:** DELETE `/api/medicines/{medicine_id}`
+**Description:** Delete a medicine from the inventory
+**Path Parameter:**
+- medicine_id (string): ID of the medicine
+**Response Success (200):**
+```json
+{
+  "message": "Medicine deleted successfully"
+}
+```
+**Response Error (404):**
+```json
+{
+  "message": "Medicine not found"
+}
+```
+
+## Data Formats
+1. Location coordinates are stored as strings in the format "latitude,longitude" (e.g., "12.9, 12.7")
+2. Prices are numeric values (floats)
+3. Stock quantities are integers
+4. All IDs are UUID strings
+
+## Error Handling
+The frontend should handle various HTTP status codes:
+- 200: Success
+- 201: Created
+- 400: Bad Request (missing/invalid data)
+- 401: Unauthorized (missing/invalid/expired token)
+- 404: Not Found
+- 500: Internal Server Error
+
+## Implementation Notes
+1. Store owners must create a store before adding medicines to inventory
+2. Medicines are associated with specific stores
+3. When a store is deleted, all associated medicines are automatically removed
+4. The search functionality only returns medicines with stock > 0
+5. Distance calculations use the Haversine formula for accuracy
